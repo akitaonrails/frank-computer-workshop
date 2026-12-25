@@ -444,7 +444,9 @@ function turtle(root, mode, draft, previousDrawings) {
       stop();
       try {
         const compiled = compileTurtle(editor.value);
-        if (compare && editor.value !== loadedSource && machine.pixels.reduce((sum, bit) => sum + bit, 0) > 1) {
+        // HALT finishes the program without changing the grid; treat it as complete.
+        const complete = machine.phase === 'Fetch' && (machine.halted || machine.program[machine.pc]?.op === 'HALT');
+        if (compare && editor.value !== loadedSource && complete && machine.pixels.reduce((sum, bit) => sum + bit, 0) > 1) {
           previousDrawings.set(mode, machine.pixels.slice());
         }
         loadedSource = editor.value;
