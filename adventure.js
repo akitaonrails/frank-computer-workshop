@@ -1,7 +1,7 @@
 import { t } from './i18n.js';
 import { turtleDrawing } from './drawings.js';
 import { escapeHTML } from './lab-ui.js';
-import { GRID, HEADING, SIGNAL, TURTLE_START } from './machine.js';
+import { GRID, HEADING, SIGNAL, TURTLE_START, X, Y } from './machine.js';
 
 const cast = { lumi: 'Lumi', tico: 'Tico', nori: 'Nori' };
 const trialParts = { keys: 3, feed: 4, clock: 4, load: 5, draw: 5, compare: 5 };
@@ -10,38 +10,39 @@ const episodes = {
   2: ['I found three keys! Which ones control the lamp?', 'The lamp is on! Try C. What changes?'],
   3: ['I brought a moon jar. Catch the signal, then wiggle a key. Will the number stay inside?', 'It stayed! Now the machine can use that number even if we touch the keys.'],
   4: ['I’ve wound the clockwork. Give it the number from the jar and tap the gear, one beat at a time.', 'The clockwork sent a new number. Tico can use it to lay a trail!'],
-  5: ['The ferry needs a path of stars. Fit the screen so I can draw it!', 'Look! The ferry can see our stars. What if you send me a different number?']
+  5: ['The ferry needs a path of stars. Fit the screen so I can draw it!', 'Our trail is complete! Try another signal. Where will I turn this time?']
 };
 
 export function adventureScene(board, { selected, tested, fitted, part, partArt, buttons, placeable, notice, cue }) {
   const { state, trial } = board;
   const active = board.connected;
   const consolePart = trial ? trialParts[trial.step] : selected;
-  const marked = board.drawing?.pixels.reduce((count, bit) => count + bit, 0) ?? 0;
-  const arrived = state.tested === 5 && active === 5 && (marked > 1 || Boolean(trial));
-  const shoreline = arrived ? harborTrail(board.drawing.pixels) : '';
-  const harborView = board.starterTrail ? '68 30 222 130' : '0 0 300 180';
+  const drawing = active === 5 && state.power ? board.drawing : null;
+  const map = Boolean(drawing);
+  const arrived = Boolean(map && board.starterTrail && board.trailComplete);
+  const shoreline = map ? harborTrail(drawing.pixels) : '';
+  const heading = drawing?.ram[HEADING];
+  // Tico's cursor is exact. The boat waits offshore until the entire route is drawn.
+  const underway = map && board.starterTrail && drawing.program[drawing.pc]?.group > 1;
+  const cursor = map && board.starterTrail ? trailCursor(drawing) : '';
+  const voyage = arrived ? 'home' : underway ? heading === 1 ? 'turned' : 'outbound' : 'pier';
   const character = cast[part.character];
   const dialogue = sceneDialogue(board, selected, tested, fitted, arrived, cue);
   const title = selected === 1 ? 'The last ferry' : part.mission;
   return `
-    <section class="adventure" data-beacon="${board.lamp}" data-arrived="${arrived}" data-cue="${cue}" aria-labelledby="bench-title">
+    <section class="adventure" data-beacon="${board.lamp}" data-arrived="${arrived}" data-map="${map}" data-voyage="${voyage}" data-cue="${cue}" aria-labelledby="bench-title">
       <div class="adventure-scenery" aria-hidden="true">
-        <svg class="harbor-vision" viewBox="${arrived ? harborView : '0 0 400 180'}">
-          <g class="star-channel" fill="#fff2a5">${shoreline}</g>
-          <g class="ferry-boat${arrived && !trial && board.drawing?.last?.group === 1 ? ' arriving' : ''}" transform="translate(43 131)">
-            <path d="m-21 11 42 1-8 12h-24z" fill="#ff9e76" stroke="#322757" stroke-width="2.5"/>
-            <path d="M-5 12V-7h15l8 19z" fill="#e1d7f4" stroke="#322757" stroke-width="2.5"/>
-            <path d="M-1-2h10v6H-1z" fill="#ffe293"/>
-            <path d="m-24 29 14 1m17 0 25-3" stroke="#86d8e9" stroke-width="2" stroke-linecap="round"/>
-          </g>
+        ${phoneHarbor(board, voyage, shoreline, cursor)}
+        <svg class="harbor-vision wide-harbor" viewBox="${map ? '0 0 300 180' : '0 0 400 180'}">
+          <g class="star-channel" fill="#fff2a5">${shoreline}${cursor}</g>
+          <g class="ferry-boat" transform="${arrived ? 'translate(252 113)' : underway ? 'translate(161 126)' : 'translate(43 131)'}">${ferry}</g>
         </svg>
         <span class="dust dust-one">✧</span><span class="dust dust-two">·</span><span class="dust dust-three">✦</span>
       </div>
 
       <div class="adventure-heading">
         <span class="episode-label">${t('Part {part} of {total}', { part: selected, total: 5 })}</span>
-        <h1 id="bench-title">${t(arrived && board.starterTrail ? trailTitle(board, title) : title)}</h1>
+        <h1 id="bench-title">${t(arrived ? trailTitle(board, title) : title)}</h1>
       </div>
 
       <svg class="scene-crew companion-lumi" viewBox="0 0 80 80" aria-hidden="true"><use href="./assets/crew.svg#lumi"/></svg>
@@ -75,7 +76,7 @@ export function adventureScene(board, { selected, tested, fitted, part, partArt,
           ${board.unplugged ? buttons('compare', 'Reconnect part', '↻') : ''}
           ${tested && selected < 5 && !board.unplugged ? buttons('next', 'Next chapter', '→') : ''}
           ${arrived && !trial ? `<span class="ferry-home">${t('The ferry is home!')}</span>` : ''}
-          ${arrived && board.trailComplete && (!trial || trial.step === 'compare') ? buttons('try-signal', 'Try another signal', '↻') : ''}
+          ${map && board.trailComplete && (!trial || trial.step === 'compare') ? buttons('try-signal', 'Try another signal', '↻') : ''}
           ${trial ? `<button type="button" class="leave-guide" data-board-action="leave-guide">${t(trial.step === 'compare' ? 'End comparison' : 'Leave guide')}</button>` : ''}
         </div>
       </div>
@@ -127,8 +128,41 @@ function trialDialogue(board) {
       : 'I got {signal}, but this program does not use it. Tap Send Tico to see.', { signal: drawInput });
   }
   if (next.op === 'LOAD' && next.value === HEADING) return t('Time to turn! Watch where I point when you tap Send Tico.');
-  if (drawing.last.op === 'STORE' && drawing.last.value === HEADING) return t('I turned! Will the new signal change this stretch too?');
+
   return t('What will my next command do? Tap Send Tico to find out.');
+}
+
+const ferry = `
+  <path d="m-21 11 42 1-8 12h-24z" fill="#ff9e76" stroke="#322757" stroke-width="2.5"/>
+  <path d="M-5 12V-7h15l8 19z" fill="#e1d7f4" stroke="#322757" stroke-width="2.5"/>
+  <path d="M-1-2h10v6H-1z" fill="#ffe293"/>
+  <path d="m-24 29 14 1m17 0 25-3" stroke="#86d8e9" stroke-width="2" stroke-linecap="round"/>`;
+
+// The pointer turns on STORE HEADING, even when stepping one instruction at a time.
+function trailCursor(drawing) {
+  const x = 40 + drawing.ram[X] * 14;
+  const y = 6 + drawing.ram[Y] * 14;
+  return `<path class="trail-pointer" transform="translate(${x} ${y}) rotate(${drawing.ram[HEADING] * 90})"
+    d="M6 -5 13 0 6 5Z" fill="#ffb264" stroke="#39204d" stroke-width="1.3"/>`;
+}
+
+function phoneHarbor(board, voyage, shoreline, cursor) {
+  const { trial, starterTrail } = board;
+  const previous = starterTrail && (trial?.step === 'draw' || trial?.step === 'compare')
+    ? harborTrail(trial.pixels) : '';
+  // Keep the starter circle by the departure pier. Fit a custom 13×13 map in full.
+  const projection = starterTrail ? 'translate(-60 25) scale(1.4)' : 'translate(31 32) scale(.77)';
+  return `
+    <svg class="harbor-vision phone-harbor" viewBox="0 0 432 180">
+      <g transform="${projection}">
+        <g class="past-stars" fill="none" stroke="#e4d6ff" stroke-width="1.5">${previous}</g>
+        <g class="water-stars" fill="#fff2a5">${shoreline}${cursor}</g>
+      </g>
+      <g class="crossing" transform="${voyage === 'home' ? 'translate(315 91)' :
+        voyage === 'pier' ? 'translate(60 125)' : 'translate(257 119)'}">
+        ${ferry}
+      </g>
+    </svg>`;
 }
 
 function harborTrail(pixels) {
@@ -146,16 +180,6 @@ function harborTrail(pixels) {
 function sceneDialogue(board, step, completed, fitted, arrived, cue) {
   const { power, ram, output } = board.state;
   if (board.trial) return trialDialogue(board);
-  const next = board.drawing?.program[board.drawing.pc];
-  if (arrived && board.starterTrail && (board.trailComplete || next?.group > 1)) {
-    if (board.trailComplete) return t('Can you make me turn in a different spot? Change the signal and keep the same program.');
-    return t(next.group === 2
-      ? 'The first command used my signal. Tap “Send Tico” to turn right.'
-      : 'I turned without moving forward. Look at the 2 in the last command and tap “Send Tico”.');
-  }
-  if (arrived && !board.trailComplete) {
-    return t('I’m still drawing! Tap “Send Tico” to finish my trail.');
-  }
   if (board.unplugged) return t('I pulled out the last part. See what our machine can still do?');
   if (completed && step < 5 && step !== 2) return t(episodes[step][1]);
   if (step === 5 && arrived) return t(episodes[step][1]);
@@ -168,10 +192,20 @@ function sceneDialogue(board, step, completed, fitted, arrived, cue) {
     if (ram === null) return t('We need a number in the jar first. Catch one with the keys.');
     return t(board.cpu ? 'Tap the gear. Watch the number as it gets read, changed, and sent.' : 'Copy the number from the jar into the clockwork.');
   }
-  if (output === null) return t('Our lights went out! Fill the jar, then run the clockwork again.');
-  if (board.starterTrail) return t('My signal is {signal}. Count the stars from the green circle to my turn!', { signal: board.state.drawInput });
-  if (!board.drawing) return t('Let’s light the way for the ferry! Load the trail to give me the number {signal} from the clockwork.', { signal: output });
-  return t('Send Tico forward. Count the stars behind him!');
+  if (ram === null) return t('Tap the jar to catch the number you see.');
+  if (output === null) return t(board.cpu ? 'Tap the gear. Watch the number as it gets read, changed, and sent.' : 'Copy the number from the jar into the clockwork.');
+  const { drawing } = board;
+  if (!drawing) return t('Let’s light the way for the ferry! Load the trail to give me the number {signal} from the clockwork.', { signal: output });
+  if (!board.starterTrail) {
+    if (board.trailComplete) return t('Your program finished. What did Tico draw?');
+    return t('What will my next command do? Tap Send Tico to find out.');
+  }
+  if (!drawing.last) return t('My signal is {signal}. Count the stars from the green circle to my turn!', { signal: board.state.drawInput });
+  const next = drawing.program[drawing.pc];
+  if (next.group === drawing.last.group) return t('I’m still drawing! Tap “Send Tico” to finish my trail.');
+  return t(next.group === 2
+    ? 'The first command used my signal. What will happen to the arrow when I turn?'
+    : 'I turned on the same square. Tap “Send Tico” to finish the trail.');
 }
 
 function keyDialogue(board, completed, cue) {
@@ -300,10 +334,10 @@ function consoleFace(board, selected, buttons) {
   } else if (drawing && !board.trailComplete && trial?.step !== 'load') {
     action = buttons('screen-command', 'Send Tico', '✦');
   } else if (!comparing) {
-    action = buttons('load-screen', 'Load the trail', '↥');
+    action = buttons('load-screen', 'Load the trail', '↑');
   }
   return `<div class="star-console${comparing ? ' comparing' : ''}">
-    <div class="little-sky">${drawing ? turtleDrawing(drawing, null, true, previous) : '<span aria-hidden="true">✧</span>'}</div>
+    <div class="little-sky" tabindex="-1">${drawing ? turtleDrawing(drawing, null, true, previous) : '<span aria-hidden="true">✧</span>'}</div>
     <div>
       ${lengths ? trailLengths('☆ Before', trial.signal) + trailLengths('★ Now', drawInput) : `
         ${comparing ? readout('☆ Previous signal', trial.signal) : ''}

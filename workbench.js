@@ -78,7 +78,13 @@ export function mountWorkbench(root, board, lessonLinks, progress) {
       <span class="scene-icon" aria-hidden="true">${icon}</span><span>${t(label)}</span></button>`;
   }
 
-  function render(focusAction, fromToolbox = false) {
+  function render(focusAction, fromToolbox = false, drawingCommand = false) {
+    // A new command can replace the SVG mid-crossing. Resume from its visible
+    // position, including when the turn leaves the boat at the same waypoint.
+    const animate = drawingCommand && !fromToolbox &&
+      typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const selector = animate && window.matchMedia('(max-width: 560px)').matches ? '.crossing' : '.ferry-boat';
+    const from = animate && getComputedStyle(root.querySelector(selector)).transform;
     const oldScroll = root.querySelector('.toolbox-scroll')?.scrollTop ?? 0;
     const state = board.state;
     const attached = board.connected;
@@ -145,6 +151,21 @@ export function mountWorkbench(root, board, lessonLinks, progress) {
           </div>
         </aside>
       </div>`;
+    if (from) {
+      const boat = root.querySelector(selector);
+      const to = getComputedStyle(boat).transform;
+      if (from !== to) {
+        const crossing = boat.animate([{ transform: from }, { transform: to }], {
+          duration: board.trailComplete ? 520 : 240, easing: 'ease-out'
+        });
+        const arrival = root.querySelector('.ferry-home');
+        if (arrival) {
+          // Reserve the space so the next button stays still and usable.
+          arrival.style.visibility = 'hidden';
+          crossing.onfinish = crossing.oncancel = () => { arrival.style.visibility = ''; };
+        }
+      }
+    }
     root.querySelector('.toolbox-scroll').scrollTop = oldScroll;
     if (focusAction) {
       const buttons = [...root.querySelectorAll(`[data-board-action="${focusAction}"]`)];
@@ -152,7 +173,22 @@ export function mountWorkbench(root, board, lessonLinks, progress) {
       const target = buttons.find(button => visible(button) && Boolean(button.closest('.toolbox')) === fromToolbox) ||
         buttons.find(visible);
       const fallback = root.querySelector('.dialogue-controls .scene-button, .machine-face button:not(:disabled)');
-      (target || fallback)?.focus({ preventScroll: focusAction !== 'try-signal' });
+      // On short screens the comparison button is below the fold. Keep the
+      // completed drawing and the harbor together without consuming another key.
+      const showDrawing = drawingCommand && focusAction === 'try-signal' && !fromToolbox && board.trailComplete &&
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 560px)').matches;
+      const control = showDrawing ? root.querySelector('.little-sky') : target || fallback;
+      control?.focus({ preventScroll: showDrawing || focusAction !== 'try-signal' });
+      if (!fromToolbox && control?.getBoundingClientRect && window.matchMedia('(max-width: 560px)').matches) {
+        const top = document.querySelector('.top').getBoundingClientRect().bottom + 5;
+        const bounds = control.getBoundingClientRect();
+        // Keep the pier visible while drawing, provided the focused button still fits.
+        const pier = root.querySelector('.adventure-scenery').getBoundingClientRect().top;
+        const drawing = showDrawing || control.dataset.boardAction === 'screen-command';
+        const first = drawing && bounds.bottom - pier <= innerHeight - top - 5 ? pier : bounds.top;
+        if (first < top) window.scrollBy({ top: first - top, behavior: 'instant' });
+        else if (bounds.bottom > innerHeight - 5) window.scrollBy({ top: bounds.bottom - innerHeight + 5, behavior: 'instant' });
+      }
     }
   }
 
@@ -236,7 +272,7 @@ export function mountWorkbench(root, board, lessonLinks, progress) {
     }
     if (error) toolbox = true;
     const finishedTrail = !fromToolbox && id === 'screen-command' && board.trailComplete && board.trial?.step !== 'draw';
-    render(finishedTrail || id === 'leave-guide' ? 'try-signal' : id, fromToolbox);
+    render(finishedTrail || id === 'leave-guide' ? 'try-signal' : id, fromToolbox, id === 'screen-command');
     if (error) focusProgram();
   }
 

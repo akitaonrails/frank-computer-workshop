@@ -4,7 +4,7 @@ import { Board, starterProgram } from '../board.js';
 import { GRID, HEADING, X, Y } from '../machine.js';
 import { mountWorkbench } from '../workbench.js';
 
-test('the ferry can arrive early, but both trails include the turn and final two steps', () => {
+test('the ferry waits for the turn and both final steps', () => {
   const board = new Board();
   board.attach(); board.flipPower(); board.flipLampSwitch();
   board.attach(); board.flipBit(0); board.flipBit(1);
@@ -34,7 +34,7 @@ test('the ferry can arrive early, but both trails include the turn and final two
   const highlighted = () => scene().match(/<li aria-current="step">([\s\S]*?)<\/li>/)?.[1];
   function checkHarbor(steps) {
     const channel = scene().match(/class="star-channel"[^>]*>(.*?)<\/g>/s)[1];
-    const stars = [...channel.matchAll(/translate\((\d+) (\d+)\)/g)].map(([, x, y]) => [+x, +y]);
+    const stars = [...channel.split('class="trail-pointer"')[0].matchAll(/translate\((\d+) (\d+)\)/g)].map(([, x, y]) => [+x, +y]);
     assert.match(channel, /<circle /); // The starting cell isn't a step.
     assert.equal(stars.length, steps + 2);
     const [x, y] = stars[steps - 1];
@@ -45,16 +45,21 @@ test('the ferry can arrive early, but both trails include the turn and final two
   assert.match(highlighted(), /FORWARD SIGNAL.*= 7.*Up next/s);
   press('screen-command');
   assert.match(highlighted(), /FORWARD SIGNAL.*= 7.*Just ran/s);
-  assert.match(scene(), /data-arrived="true"/);
+  assert.match(scene(), /data-arrived="false"/);
+  assert.match(scene(), /data-voyage="outbound"/);
+  assert.equal(board.state.tested, 4);
   assert.deepEqual(position(), [11, 4, 0]);
   assert.doesNotMatch(scene(), /try-signal/);
   press('screen-command');
+  assert.match(scene(), /data-voyage="turned"/);
   assert.deepEqual(position(), [11, 4, 1]);
   assert.match(highlighted(), /RIGHT 90.*Just ran/s);
   assert.doesNotMatch(scene(), /try-signal/);
   press('screen-command');
   assert.deepEqual(position(), [11, 6, 1]);
   assert.match(highlighted(), /FORWARD 2.*Just ran/s);
+  assert.match(scene(), /data-arrived="true"/);
+  assert.equal(board.state.tested, 5);
   checkHarbor(7);
   assert.equal(board.drawing.halted, false);
   press('try-signal');
@@ -71,6 +76,10 @@ test('the ferry can arrive early, but both trails include the turn and final two
   assert.match(highlighted(), /FORWARD 2.*Just ran/s);
   assert.deepEqual([board.trial.signal, board.state.drawInput], [7, 3]);
   checkHarbor(3);
+  const layer = name => scene().match(new RegExp(`class="${name}"[^>]*>(.*?)</g>`, 's'))[1];
+  assert.equal(layer('past-stars').match(/<path/g).length, 9);
+  assert.equal(layer('water-stars').match(/<path/g).length, 6);
+  assert.match(scene(), /data-voyage="home"/);
   assert.match(scene(), /Steps before the turn: 7. Steps after: 2/);
   assert.match(scene(), /Steps before the turn: 3. Steps after: 2/);
   for (const [pixels, x] of [[board.trial.pixels, 11], [board.drawing.pixels, 7]]) {
@@ -110,7 +119,7 @@ test('stepping by single CPU instruction does not report a turn while the first 
 
   // 10 instructions complete the first cell plot of FORWARD SIGNAL (LOAD, STORE, JZ, LOAD X, DX, STORE X, LOAD Y, DY, STORE Y, PLOT)
   for (let i = 0; i < 10; i++) pressInstruction();
-  assert.match(scene(), /data-arrived="true"/);
+  assert.match(scene(), /data-arrived="false"/);
   assert.match(scene(), /In progress/);
   assert.match(scene(), /I’m still drawing! Tap “Send Tico” to finish my trail\./);
 
@@ -118,3 +127,58 @@ test('stepping by single CPU instruction does not report a turn while the first 
   for (let i = 0; i < 3; i++) pressInstruction();
   assert.match(scene(), /I’m still drawing! Tap “Send Tico” to finish my trail\./);
 });
+
+test('a restored partial trail, a custom turn and a power cycle cannot finish the crossing', () => {
+  const saved = { installed: 5, tested: 5, power: true, output: 3, ram: 2,
+    drawProgram: starterProgram(), drawInput: 3, drawSteps: 10 };
+  const board = new Board({ getItem: () => JSON.stringify(saved), setItem() {} });
+  const root = { addEventListener() {}, querySelectorAll: () => [], querySelector: () => ({}) };
+  function scene() {
+    mountWorkbench(root, board, () => '', { any: () => false });
+    return root.innerHTML.split('<aside')[0];
+  }
+  assert.match(scene(), /data-voyage="pier"/);
+  board.stepDrawing(true);
+  assert.match(scene(), /data-voyage="outbound"/);
+  for (let i = 0; i < 3; i++) board.stepDrawing();
+  assert.match(scene(), /data-voyage="outbound"/);
+  board.stepDrawing();
+  assert.match(scene(), /data-voyage="turned"/);
+  for (let i = 0; i < 13; i++) board.stepDrawing();
+  assert.match(scene(), /data-arrived="false"/);
+  board.stepDrawing();
+  assert.match(scene(), /data-arrived="true"/);
+  board.loadDrawing('RIGHT 90');
+  board.stepDrawing(true);
+  assert.match(scene(), /Your program finished/);
+  assert.doesNotMatch(scene(), /ferry-home/);
+  board.flipPower();
+  assert.match(scene(), /data-voyage="pier"/);
+  board.flipPower();
+  assert.match(scene(), /Tap the jar/);
+  board.restart();
+  assert.equal(board.state.tested, 0);
+});
+
+for (const language of ['en', 'pt-BR']) {
+  test(`${language}: formatting preserves the crossing and progress, a different distance does not`, () => {
+    let saved = JSON.stringify({ installed: 5, tested: 4, power: true, output: 3, ram: 2 });
+    const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+    const board = new Board(storage);
+    const source = starterProgram(language);
+    board.loadDrawing(source.replace(/2$/, '1'));
+    for (let i = 0; i < 3; i++) board.stepDrawing(true);
+    assert.equal(board.starterTrail, false);
+    assert.equal(board.state.tested, 4);
+    board.loadDrawing(source + '\n');
+    board.stepDrawing(true);
+    board.stepDrawing(true);
+    assert.equal(board.state.tested, 4);
+    board.stepDrawing(true);
+    const restored = new Board(storage);
+    assert.equal(restored.state.tested, 5);
+    assert.ok(restored.trailComplete && restored.starterTrail);
+    restored.loadDrawing(source.toLowerCase().replaceAll(' ', '\t '));
+    assert.ok(restored.starterTrail);
+  });
+}
