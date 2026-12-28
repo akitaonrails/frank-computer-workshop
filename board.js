@@ -10,7 +10,9 @@ export function starterProgram(language) {
   return `${forward} ${signal}\n${right} 90\n${forward} 2`;
 }
 
-const starterTrails = new Set([starterProgram('en'), starterProgram('pt-BR')]);
+// Ignore formatting only. A different command or operand changes the mission.
+const normalizedTrail = source => source.trim().replace(/\s+/g, ' ').toUpperCase();
+const starterTrails = new Set(['en', 'pt-BR'].map(language => normalizedTrail(starterProgram(language))));
 
 function fresh() {
   return {
@@ -101,7 +103,7 @@ export class Board {
 
   get starterTrail() {
     // A saved program can be in either language, even after a language change.
-    return starterTrails.has(this.state.drawProgram) && (!this.trial || this.trial.starter);
+    return starterTrails.has(normalizedTrail(this.state.drawProgram ?? '')) && (!this.trial || this.trial.starter);
   }
 
   get signal() {
@@ -149,7 +151,7 @@ export class Board {
         state.observed === 3,
         state.ram !== null && state.ram !== this.signal,
         state.output !== null,
-        this.drawing?.last?.op === 'PLOT' || this.drawing?.pixels.reduce((count, bit) => count + bit, 0) > 1
+        this.starterTrail && this.trailComplete
       ][this.stage - 1];
       if (demonstrated) state.tested++;
     }

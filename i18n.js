@@ -448,6 +448,10 @@ Teach the Glowbox a spell|Ensine um feitiço à Caixa-Luz
 Bottle a signal|Guarde um sinal no frasco
 Wake the clockwork|Acorde a engrenagem
 Draw a trail of starlight|Desenhe um rastro de estrelas
+Our trail is complete! Try another signal. Where will I turn this time?|Completamos o rastro! Experimente outro sinal. Onde vou virar desta vez?
+Your program finished. What did Tico draw?|Seu programa terminou. O que o Tico desenhou?
+The first command used my signal. What will happen to the arrow when I turn?|Avancei usando o sinal. O que vai acontecer com a seta quando eu virar?
+I turned on the same square. Tap “Send Tico” to finish the trail.|Virei na mesma casa. Toque em “Mande o Tico” para completar o rastro.
 Move the turn|Mude a curva de lugar
 I turned sooner!|Virei mais cedo!
 I turned later!|Virei mais tarde!
