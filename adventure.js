@@ -157,10 +157,13 @@ function sceneDialogue(board, step, completed, fitted, arrived, cue) {
     return t('I’m still drawing! Tap “Send Tico” to finish my trail.');
   }
   if (board.unplugged) return t('I pulled out the last part. See what our machine can still do?');
-  if (completed && step < 5 && step !== 2) return t(episodes[step][1]);
   if (step === 5 && arrived) return t(episodes[step][1]);
   if (!fitted) return t(episodes[step][0]);
   if (!power) return t('Sparkstone’s in! Press it to wake the machine.');
+  // Saved chapter progress survives power loss. Describe the live controls.
+  if (step === 1 && board.lamp) return t(episodes[1][1]);
+  if (step === 3 && ram !== null && ram !== board.signal) return t(episodes[3][1]);
+  if (step === 4 && output !== null && (board.cpu?.last?.op === 'OUT' || board.cpu?.halted)) return t(episodes[4][1]);
   if (step === 1) return t('Now pull the little lever. Can you bring the lighthouse back?');
   if (step === 2) return keyDialogue(board, completed, cue);
   if (step === 3) return t(ram === null ? 'Tap the jar to catch the number you see.' : 'Now try a different key. The number in the jar should stay put.');

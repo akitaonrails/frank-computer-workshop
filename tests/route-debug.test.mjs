@@ -111,3 +111,14 @@ for (const lang of ['pt-BR', 'en']) {
     assert.doesNotMatch(ui.stage.innerHTML, /route-pair/);
   });
 }
+
+for (const lang of ['pt-BR', 'en']) {
+  test(`${lang}: undo announces removal even when the route becomes empty`, () => {
+    setLanguage(lang);
+    const ui = mountRoute();
+    ui.press('forward');
+    ui.press('undo');
+    assert.equal(ui.live.textContent, lang === 'en' ? 'Last move removed.' : 'Último movimento removido.');
+    assert.ok(ui.controls.buttons.get('step').disabled);
+  });
+}

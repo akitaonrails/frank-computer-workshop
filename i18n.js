@@ -116,6 +116,8 @@ Crates|Caixas
 Loose parcels|Encomendas soltas
 Peek at the adder|Veja o somador por dentro
 {a} + {b} = {total} → {bits} in binary|{a} + {b} = {total} → {bits} em binário
+Raise the flag. What happens when you let go?|Erga a bandeira. O que acontece quando você solta o botão?
+Last move removed.|Último movimento removido.
 Raise flag|Erguer bandeira
 Release button|Soltar botão
 Lower flag|Baixar bandeira
@@ -261,8 +263,8 @@ Dock button|Botão no cais
 Toggle bell battery|Alternar bateria da campainha
 Press dock button|Apertar botão no cais
 Release dock button|Soltar botão no cais
-Switch moved. The bell rings!|A chave se moveu. A campainha toca!
-Switch moved. The bell has no battery.|A chave se moveu. A campainha está sem bateria.
+The switch is closed. The bell rings!|A chave está fechada. A campainha toca!
+The switch is closed. The bell has no battery.|A chave está fechada. A campainha está sem bateria.
 The control signal is off. The bell switch is open.|O sinal de controle está desligado. A chave da campainha está aberta.
 Control circuit|Circuito de controle
 Bell circuit|Circuito da campainha
