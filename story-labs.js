@@ -11,7 +11,7 @@ export function relay(root) {
     ui.stage.innerHTML = relayDrawing(signal, power);
     ui.label('signal', t(signal ? 'Release dock button' : 'Press dock button'));
     ui.toggle('battery', power);
-    ui.status(t(signal ? power ? 'Switch moved. The bell rings!' : 'Switch moved. The bell has no battery.'
+    ui.status(t(signal ? power ? 'The switch is closed. The bell rings!' : 'The switch is closed. The bell has no battery.'
       : 'The control signal is off. The bell switch is open.'));
   };
   bind(root, id => {
@@ -125,7 +125,7 @@ export function latch(root) {
     ui.stage.querySelector('.flag-view').innerHTML = flagDrawing(up);
     ui.stage.querySelector('.flag-circuit').innerHTML = latchDrawing(Number(up));
     ui.get('release').disabled = !pressed;
-    ui.status(message || t('The flag is {state}. Let go or choose the other signal.', { state: t(up ? 'raised' : 'lowered') }));
+    ui.status(message || (!pressed ? t('Raise the flag. What happens when you let go?') : t('The flag is {state}. Let go or choose the other signal.', { state: t(up ? 'raised' : 'lowered') })));
   };
   bind(root, id => {
     if (id === 'release') {
@@ -294,7 +294,7 @@ export function routeLab(root) {
       else if (Object.hasOwn(directions, id) && plan.length < 15) plan.push(id);
       else return;
       previous = null;
-      update(t('Route added. Can you predict where Tico will end up?'));
+      update(t(id === 'undo' ? 'Last move removed.' : 'Route added. Can you predict where Tico will end up?'));
     }
   });
   update(t('Plan a few moves first, then walk the route.'));
@@ -336,7 +336,7 @@ export function instructionLab(root) {
     } else {
       const index = Number(id.slice(3));
       bits[index] = 1 - bits[index];
-      update(t('Turn the bits to choose an instruction and its number.'));
+      update(t(machine.halted ? 'Reset the machine before sending another word.' : 'Turn the bits to choose an instruction and its number.'));
     }
   });
   update(t('Turn the bits to choose an instruction and its number.'));

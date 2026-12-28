@@ -28,19 +28,19 @@ const dialogue = {
   invert: ['I’m great at glowing in the dark. Can this lamp learn my trick?', 'Eu adoro brilhar no escuro. Será que a lâmpada aprende meu truque?'],
   rules: ['I’ll check for darkness. You check for visitors. Let’s pass the answers along.', 'Eu confiro se escureceu. Você confere se tem visita. Depois juntamos as respostas.'],
   bits: ['I bet I can flash five without using five lamps!', 'Aposto que consigo piscar o cinco sem usar cinco lâmpadas!'],
-  codes: ['You meant “come to the dock”? I counted five!', 'Você quis dizer «venha ao cais»? Eu contei cinco!'],
-  adder: ['Two parcels on the floor! Quick, find me a crate.', 'Duas encomendas no chão! Rápido, arranje uma caixa pra mim.'],
+  codes: ['If I read these lights as a number, will you read the same thing?', 'Se eu ler essas luzes como um número, você vai ler a mesma coisa?'],
+  adder: ['What if Tico and I each bring a parcel?', 'E se eu e o Tico trouxermos uma encomenda cada um?'],
   latch: ['I need both paws free. Can the flag stay up without me?', 'Preciso das duas patas livres. A bandeira fica no alto sem mim?'],
   memory: ['Uh-oh. Did I leave it behind door two or door three?', 'Ih! Será que deixei atrás da porta dois ou da três?'],
-  storage: ['I want to try a new shape. First I’ll put this one somewhere safe.', 'Quero tentar uma forma nova. Primeiro vou guardar esta num lugar seguro.'],
+  storage: ['I want to draw something and keep a copy. Where can I save it?', 'Quero desenhar e guardar uma cópia. Onde posso salvá-la?'],
   clock: ['One tap, one step. Ready? I’ll try not to get ahead of the beat.', 'Uma batida, um passo. Pronto? Vou tentar não me adiantar.'],
   route: ['Show me the whole route first. When you say forward, I go where my nose points.', 'Mostre o caminho inteiro primeiro. Quando você disser «avance», vou pra onde meu nariz aponta.'],
   instructions: ['Four bits fit through this slot. Which ones tell the machine what to do?', 'Quatro bits cabem nesta entrada. Quais dizem à máquina o que fazer?'],
   cpu: ['I work out 2 + 3 in my head before I say the answer out loud. Does the CPU do that too?', 'Eu faço 2 + 3 de cabeça antes de dizer a resposta. Será que a CPU também faz assim?'],
   branch: ['I’m watching for the moment we can skip ahead. Is it zero yet?', 'Estou de olho no momento de pular pra frente. Já chegou a zero?'],
-  pixels: ['I have five in the machine. Why is the window still dark?', 'O cinco já está na máquina. Por que a janela ainda está escura?'],
+  pixels: ['When will the window show the result of my addition?', 'Quando a janela vai mostrar o resultado da minha soma?'],
   turtle: ['I know this route! I’ll follow it exactly as you type it.', 'Conheço esse caminho! Vou seguir exatamente o que você digitar.'],
-  repeat: ['I’ve written the same turn four times. There has to be a quicker way!', 'Escrevi a mesma curva quatro vezes. Tem que ter um jeito mais rápido!'],
+  repeat: ['Can one turn in my program make Tico turn four times?', 'Será que uma curva no programa pode fazer o Tico virar quatro vezes?'],
   capstone: ['Pause right there. Did the number move, or did the pixel light up?', 'Pare bem aí. O número mudou ou o pixel acendeu?']
 };
 
@@ -249,7 +249,7 @@ export const lessons = [
   ]),
   lesson('storage', 'memory', 'Tico', 'ram', [
     'When the lights go out', 'Save the station drawing',
-    'A storm is coming. Tico has a drawing on his workbench and a flash copy in the drawer. The station also has startup instructions in ROM.',
+    'A storm is coming. Tico can draw on his workbench and save a copy in the flash drawer. The station also has startup instructions in ROM.',
     'Edit the drawing, save a copy, then edit it again. Turn the machine off and back on. Before loading the copy, look at RAM, ROM, and flash. What do you see in each one? Now load the saved copy. What changed in RAM?',
     'The workbench is RAM. The drawer is flash. The second edit only reached the workbench.',
     'Use a sheet for RAM, a second sheet for saved flash, and a printed startup card for ROM.',
@@ -257,7 +257,7 @@ export const lessons = [
     'Ask the learner to name what survived and whether each surviving thing can be changed.'
   ], [
     'Quando a energia cai', 'Salve o desenho da estação',
-    'Uma tempestade está chegando. Tico tem um desenho na bancada e pode guardar uma cópia na memória flash. A estação também tem instruções de partida na ROM.',
+    'Uma tempestade está chegando. Tico pode desenhar na bancada e guardar uma cópia na memória flash. A estação também tem instruções de partida na ROM.',
     'Edite o desenho, salve uma cópia e edite de novo. Desligue e religue a máquina. Antes de carregar a cópia, olhe a RAM, a ROM e a memória flash. O que aparece em cada uma? Agora carregue a cópia salva. O que mudou na RAM?',
     'A bancada é a RAM. A gaveta é a memória flash. A segunda edição ficou só na bancada.',
     'Use uma folha para a RAM, outra para a cópia salva na memória flash e um cartão impresso com as instruções da ROM.',
